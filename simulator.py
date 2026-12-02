@@ -17,7 +17,11 @@ def calculate_parameters(close):
     mean_return = float(daily_returns.mean())
     volatility = float(daily_returns.std())
     current_price = float(close.iloc[-1])
-    return mean_return, volatility, current_price
+
+    # annualize volatility using 252 trading days in a year
+    annual_volatility = volatility * np.sqrt(252)
+
+    return mean_return, volatility, annual_volatility, current_price
 
 
 def run_simulation(current_price, mean_return, volatility, days=30, simulations=1000):
@@ -48,7 +52,7 @@ def save_csv(stock, final_prices):
     print(f"Results saved to {filepath}")
 
 
-def print_summary(stock, current_price, final_prices, simulations):
+def print_summary(stock, current_price, annual_volatility, final_prices, simulations):
     final_prices.sort()
     avg = round(sum(final_prices) / len(final_prices), 2)
     above = len([p for p in final_prices if p > current_price])
@@ -60,6 +64,7 @@ def print_summary(stock, current_price, final_prices, simulations):
     print(f"SIMULATION RESULTS — {stock}")
     print("=" * 40)
     print(f"Current Price: ${round(current_price, 2)}")
+    print(f"Annualized Volatility: {round(annual_volatility * 100, 2)}%")
     print(f"Average Simulated Price: ${avg}")
     print(f"Highest: ${max(final_prices)}")
     print(f"Lowest: ${min(final_prices)}")
@@ -70,7 +75,6 @@ def print_summary(stock, current_price, final_prices, simulations):
 
 
 def compare_stocks(results):
-    # compare all stocks and find the one with highest average simulated price
     print("\n" + "=" * 40)
     print("STOCK COMPARISON")
     print("=" * 40)
@@ -84,9 +88,9 @@ comparison_results = []
 
 for stock in stocks:
     close = get_stock_data(stock)
-    mean_return, volatility, current_price = calculate_parameters(close)
+    mean_return, volatility, annual_volatility, current_price = calculate_parameters(close)
     final_prices, all_paths = run_simulation(current_price, mean_return, volatility)
-    print_summary(stock, current_price, final_prices, 1000)
+    print_summary(stock, current_price, annual_volatility, final_prices, 1000)
     save_csv(stock, final_prices)
     avg = round(sum(final_prices) / len(final_prices), 2)
     comparison_results.append((stock, avg, current_price))
