@@ -8,8 +8,18 @@ import datetime
 
 def get_stock_data(stock, period="1y"):
     print(f"Fetching data for {stock}...")
-    data = yf.download(stock, period=period, interval="1d", progress=False)
-    return data["Close"]
+    data = yf.download(stock, period=period, interval="1d", progress=False, auto_adjust=True)
+
+    if data.empty:
+        raise ValueError(f"No data returned for {stock}")
+
+    close = data["Close"]
+
+    # newer yfinance versions return a DataFrame for a single ticker
+    if hasattr(close, "columns"):
+        close = close.iloc[:, 0]
+
+    return close
 
 
 def calculate_parameters(close):
@@ -60,6 +70,10 @@ def print_summary(stock, current_price, annual_volatility, final_prices, simulat
     var_95 = final_prices[int(simulations * 0.05)]
     var_99 = final_prices[int(simulations * 0.01)]
 
+    # middle 95% of simulated outcomes
+    ci_lower = final_prices[int(simulations * 0.025)]
+    ci_upper = final_prices[int(simulations * 0.975)]
+
     print("=" * 40)
     print(f"SIMULATION RESULTS — {stock}")
     print("=" * 40)
@@ -68,6 +82,7 @@ def print_summary(stock, current_price, annual_volatility, final_prices, simulat
     print(f"Average Simulated Price: ${avg}")
     print(f"Highest: ${max(final_prices)}")
     print(f"Lowest: ${min(final_prices)}")
+    print(f"95% Confidence Interval: ${ci_lower} to ${ci_upper}")
     print(f"Probability of Profit: {round((above / simulations) * 100, 2)}%")
     print(f"Probability of Loss: {round((below / simulations) * 100, 2)}%")
     print(f"Value at Risk (95%): ${var_95}")
